@@ -97,11 +97,12 @@ def _urllib3_request_context(
     cert_reqs = "CERT_REQUIRED"
     if verify is False:
         cert_reqs = "CERT_NONE"
-    elif isinstance(verify, str):
-        if not os.path.isdir(verify):
-            pool_kwargs["ca_certs"] = verify
+    elif isinstance(verify, (str, os.PathLike)):
+        verify_path = os.fspath(verify)
+        if not os.path.isdir(verify_path):
+            pool_kwargs["ca_certs"] = verify_path
         else:
-            pool_kwargs["ca_cert_dir"] = verify
+            pool_kwargs["ca_cert_dir"] = verify_path
     pool_kwargs["cert_reqs"] = cert_reqs
     if client_cert is not None:
         if isinstance(client_cert, tuple) and len(client_cert) == 2:
@@ -323,7 +324,7 @@ class HTTPAdapter(BaseAdapter):
 
             # Allow self-specified cert location.
             if verify is not True:
-                cert_loc = verify
+                cert_loc = os.fspath(verify) if isinstance(verify, os.PathLike) else verify
 
             if not cert_loc:
                 cert_loc = DEFAULT_CA_BUNDLE_PATH

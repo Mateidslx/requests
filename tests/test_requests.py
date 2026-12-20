@@ -3092,3 +3092,30 @@ def test_json_decode_errors_are_serializable_deserializable():
     )
     deserialized_error = pickle.loads(pickle.dumps(json_decode_error))
     assert repr(json_decode_error) == repr(deserialized_error)
+
+
+def test_urllib3_request_context_accepts_pathlike_verify(tmp_path):
+    from requests.adapters import _urllib3_request_context
+    from requests.models import PreparedRequest
+
+    ca_file = tmp_path / "ca.pem"
+    ca_file.write_text("dummy", encoding="utf-8")
+    req = PreparedRequest()
+    req.prepare(method="GET", url="https://example.com/")
+    _, pool_kwargs = _urllib3_request_context(
+        req, verify=ca_file, client_cert=None, poolmanager=None
+    )
+    assert pool_kwargs["ca_certs"] == str(ca_file)
+
+
+def test_cert_verify_accepts_pathlike_verify(tmp_path):
+    from types import SimpleNamespace
+    from requests.adapters import HTTPAdapter
+
+    ca_file = tmp_path / "ca.pem"
+    ca_file.write_text("dummy", encoding="utf-8")
+    conn = SimpleNamespace()
+    adapter = HTTPAdapter()
+    adapter.cert_verify(conn, "https://example.com/", verify=ca_file, cert=None)
+    assert conn.ca_certs == str(ca_file)
+    assert isinstance(conn.ca_certs, str)
